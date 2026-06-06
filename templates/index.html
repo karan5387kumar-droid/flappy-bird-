@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nature Flappy Bird</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #222;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Helvetica', Arial, sans-serif;
+            color: white;
+            overflow: hidden;
+        }
+        canvas {
+            border: 4px solid #111;
+            box-shadow: 0px 0px 20px rgba(0,0,0,0.8);
+            background: linear-gradient(to bottom, #3b5998, #4e69a2, #637aad, #8297c2, #b3a5b8, #d9a796, #f2a479);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas" width="400" height="500"></canvas>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // Game Constants
+        const GRAVITY = 0.4;
+        const JUMP_STRENGTH = -7;
+        const PIPE_SPEED = 3;
+        const PIPE_GAP = 150;
+        const PIPE_WIDTH = 80;
+        const DISTANCE_BETWEEN_PIPES = 240;
+
+        // Game Variables
+        let birdY = 250;
+        let birdVelocity = 0;
+        let score = 0;
+        let gameOver = false;
+        let gameRunning = false;
+        let pipes = [];
+
+        // Input Controls
+        window.addEventListener("keydown", (e) => {
+            if (e.code === "Space") jump();
+        });
+        canvas.addEventListener("click", jump);
+
+        function jump() {
+            if (gameOver) {
+                resetGame();
+                return;
+            }
+            if (!gameRunning) {
+                gameRunning = true;
+                spawnPipe();
+            }
+            birdVelocity = JUMP_STRENGTH;
+        }
+
+        function resetGame() {
+            birdY = 250;
+            birdVelocity = 0;
+            score = 0;
+            gameOver = false;
+            gameRunning = false;
+            pipes = [];
+        }
+
+        function spawnPipe() {
+            let gapTop = Math.floor(Math.random() * (220 - 50 + 1)) + 50;
+            pipes.push({
+                x: canvas.width,
+                gapTop: gapTop,
+                passed: false
+            });
+        }
+
+        // --- DRAW FUNCTIONS ---
+        function drawSkyGradient() {
+            let gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, "#3b5998");
+            gradient.addColorStop(0.3, "#637aad");
+            gradient.addColorStop(0.6, "#b3a5b8");
+            gradient.addColorStop(1, "#f2a479");
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function drawScenery() {
+            // Distant Mountains
+            ctx.fillStyle = "#685573";
+            ctx.beginPath(); ctx.moveTo(0, 420); ctx.lineTo(90, 310); ctx.lineTo(180, 420); ctx.fill();
+            ctx.fillStyle = "#554461";
+            ctx.beginPath(); ctx.moveTo(110, 420); ctx.lineTo(230, 280); ctx.lineTo(340, 420); ctx.fill();
+            ctx.fillStyle = "#685573";
+            ctx.beginPath(); ctx.moveTo(260, 420); ctx.lineTo(350, 330); ctx.lineTo(400, 420); ctx.fill();
+
+            // Clouds
+            drawCloud(60, 80);
+            drawCloud(280, 110);
+
+            // Nature Floor Base
+            ctx.fillStyle = "#3b7a57"; // Grass
+            ctx.fillRect(0, 420, canvas.width, 40);
+            ctx.fillStyle = "#5c4033"; // Soil
+            ctx.fillRect(0, 460, canvas.width, 40);
+        }
+
+        function drawCloud(x, y) {
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath(); ctx.arc(x+20, y+12, 15, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x+40, y, 16, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x+60, y+12, 15, 0, Math.PI * 2); ctx.fill();
+        }
+
+        function drawBird(x, y) {
+            // Body
+            ctx.fillStyle = "#00f0ff";
+            ctx.strokeStyle = "#111111";
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            // Wing
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath(); ctx.ellipse(x-6, y+2, 8, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            // Eye
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath(); ctx.arc(x+6, y-5, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#000000";
+            ctx.beginPath(); ctx.arc(x+7, y-5, 1.5, 0, Math.PI * 2); ctx.fill();
+
+            // Beak
+            ctx.fillStyle = "#ffcc00";
+            ctx.beginPath();
+            ctx.moveTo(x+13, y-4);
+            ctx.lineTo(x+23, y);
+            ctx.lineTo(x+13, y+5);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+
+        function drawTreePipe(x, gapTop) {
+            let midX = x + (PIPE_WIDTH / 2);
+            let gapBottom = gapTop + PIPE_GAP;
+
+            // 1. Bottom Tree
+            ctx.fillStyle = "#4a2f1b"; // Trunk
+            ctx.fillRect(midX - 12, gapBottom, 24, 420 - gapBottom);
+            
+            ctx.fillStyle = "#123d24"; // Foliage Layers
+            ctx.beginPath(); ctx.arc(midX, gapBottom + 20, 45, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#1e5c37";
+            ctx.beginPath(); ctx.arc(midX, gapBottom, 35, 0, Math.PI * 2); ctx.fill();
+
+            // 2. Top Tree (Upside Down)
+            ctx.fillStyle = "#3d2a1d"; // Trunk
+            ctx.fillRect(midX - 12, 0, 24, gapTop);
+            
+            ctx.fillStyle = "#163824"; // Foliage Layers
+            ctx.beginPath(); ctx.arc(midX, gapTop - 20, 45, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#22543d";
+            ctx.beginPath(); ctx.arc(midX, gapTop, 35, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // --- GAME LOOP ---
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawSkyGradient();
+            drawScenery();
+
+            if (gameRunning && !gameOver) {
+                // Physics
+                birdVelocity += GRAVITY;
+                birdY += birdVelocity;
+
+                // Move Pipes
+                for (let i = pipes.length - 1; i >= 0; i--) {
+                    pipes[i].x -= PIPE_SPEED;
+
+                    // Score Check
+                    if (!pipes[i].passed && pipes[i].x < 95) {
+                        score++;
+                        pipes[i].passed = true;
+                    }
+
+                    // Collision Check
+                    let p = pipes[i];
+                    if (95 + 14 > p.x && 95 - 14 < p.x + PIPE_WIDTH) {
+                        if (birdY - 14 < p.gapTop || birdY + 14 > p.gapTop + PIPE_GAP) {
+                            gameOver = true;
+                        }
+                    }
+
+                    // Delete off-screen pipes
+                    if (p.x + PIPE_WIDTH < 0) {
+                        pipes.splice(i, 1);
+                    }
+                }
+
+                // Spawn new pipes based on distance
+                if (pipes.length > 0 && pipes[pipes.length - 1].x <= canvas.width - DISTANCE_BETWEEN_PIPES) {
+                    spawnPipe();
+                }
+
+                // Floor / Roof collision
+                if (birdY - 14 < 0 || birdY + 14 > 420) {
+                    gameOver = true;
+                }
+            }
+
+            // Draw Active Game Elements
+            pipes.forEach(p => drawTreePipe(p.x, p.gapTop));
+            drawBird(95, birdY);
+
+            // UI Texts
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 32px Helvetica";
+            ctx.textAlign = "center";
+            ctx.fillText(score, canvas.width / 2, 50);
+
+            if (!gameRunning && !gameOver) {
+                ctx.font = "bold 20px Helvetica";
+                ctx.fillText("Click or Press SPACE to Start", canvas.width / 2, canvas.height / 2 + 50);
+            }
+
+            if (gameOver) {
+                ctx.fillStyle = "#d9534f";
+                ctx.font = "bold 36px Helvetica";
+                ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 20);
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "bold 16px Helvetica";
+                ctx.fillText("Click or Space to Restart", canvas.width / 2, canvas.height / 2 + 30);
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Start the Loop
+        gameLoop();
+    </script>
+</body>
+</html>
